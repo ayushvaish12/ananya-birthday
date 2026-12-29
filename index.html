@@ -919,6 +919,107 @@
       </div>
     `;
     root.appendChild(letterSec);
+
+    const overlay = document.getElementById("chapterOverlay");
+    const openMenuBtn = document.getElementById("openMenu");
+    const closeMenuBtn = document.getElementById("closeMenu");
+
+    const closeOverlay = () => overlay?.classList.remove("is-open");
+
+    openMenuBtn?.addEventListener("click", () => {
+      if (!overlay) return;
+      overlay.classList.add("is-open");
+      if (window.gsap && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        gsap.fromTo(
+          ".overlay-item",
+          { x: -24, opacity: 0 },
+          { x: 0, opacity: 1, stagger: 0.05, duration: 0.42, ease: "power3.out" }
+        );
+      }
+    });
+
+    closeMenuBtn?.addEventListener("click", closeOverlay);
+    overlay?.querySelectorAll("a").forEach((a) => a.addEventListener("click", closeOverlay));
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeOverlay();
+        closeLightbox();
+      }
+    });
+
+    const stickerLayer = document.getElementById("stickerLayer");
+    const dropStickerBtn = document.getElementById("dropSticker");
+    let doodleCursor = 0;
+
+    dropStickerBtn?.addEventListener("click", () => {
+      if (!stickerLayer || !TOSS_DOODLES.length) return;
+      const el = document.createElement("div");
+      el.className = "dropped-doodle";
+      el.innerHTML = TOSS_DOODLES[doodleCursor % TOSS_DOODLES.length];
+      doodleCursor += 1;
+      el.style.left = `${14 + Math.random() * 72}%`;
+      el.style.top = `${18 + Math.random() * 64}%`;
+      stickerLayer.appendChild(el);
+
+      if (window.gsap && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        gsap.to(el, {
+          scale: 1,
+          rotation: (Math.random() - 0.5) * 36,
+          duration: 0.48,
+          ease: "back.out(2.2)"
+        });
+        gsap.to(el, {
+          opacity: 0,
+          y: -32,
+          delay: 2.4,
+          duration: 0.55,
+          onComplete: () => el.remove()
+        });
+      } else {
+        setTimeout(() => el.remove(), 2400);
+      }
+    });
+
+    document.querySelectorAll("video[data-autoplay]").forEach((v) => io.observe(v));
+
+    if (window.gsap && window.ScrollTrigger && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      gsap.registerPlugin(ScrollTrigger);
+      gsap.context(() => {
+        gsap.to("#progressRail", {
+          scaleX: 1,
+          ease: "none",
+          scrollTrigger: { start: "top top", end: "bottom bottom", scrub: true }
+        });
+
+        gsap.to(".blob-1", { x: 80, y: 120, rotation: 35, scrollTrigger: { scrub: 1.5 } });
+        gsap.to(".blob-2", { x: -110, y: 180, rotation: -45, scrollTrigger: { scrub: 1.5 } });
+        gsap.to(".blob-3", { x: 90, y: -140, rotation: 50, scrollTrigger: { scrub: 1.5 } });
+
+        gsap.from(".hero .badge, .hero h1, .hero .hero-sub", {
+          y: 28,
+          opacity: 0,
+          stagger: 0.1,
+          duration: 0.75,
+          ease: "power3.out"
+        });
+
+        gsap.utils.toArray(".chapter").forEach((sec) => {
+          ScrollTrigger.create({
+            trigger: sec,
+            start: "top 65%",
+            end: "bottom 35%",
+            onEnter: () => sec.classList.add("is-active"),
+            onEnterBack: () => sec.classList.add("is-active")
+          });
+        });
+      });
+    } else {
+      document.querySelectorAll(".chapter").forEach((sec) => sec.classList.add("is-active"));
+    }
+
+    window.addEventListener("load", () => {
+      if (window.ScrollTrigger) ScrollTrigger.refresh();
+    });
   </script>
 </body>
 </html>
