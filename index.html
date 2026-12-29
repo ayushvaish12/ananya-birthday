@@ -378,6 +378,10 @@
       height: auto;
     }
 
+    .frame video {
+      pointer-events: none;
+    }
+
     .frame.is-art img {
       object-fit: contain;
       background:
@@ -873,14 +877,17 @@
       lightboxMedia.innerHTML = "";
       if (item.type === "video") {
         const v = document.createElement("video");
-        v.controls = true; v.autoplay = true; v.loop = true; v.playsInline = true;
+        v.controls = true; v.autoplay = true; v.loop = true; v.playsInline = true; v.muted = false;
         v.src = resolvedSrc || `assets/${item.folder}/${encodeURIComponent(item.name)}.mp4`;
-		img.src = resolvedSrc || `assets/${item.folder}/${encodeURIComponent(item.name)}.jpg`;
         lightboxMedia.appendChild(v);
+        v.play().catch(() => {
+          v.muted = true;
+          v.play().catch(() => {});
+        });
       } else {
         const img = document.createElement("img");
         img.alt = label;
-        img.src = resolvedSrc || `assets/${item.folder.toLowerCase()}/${item.name}.jpg`;
+        img.src = resolvedSrc || `assets/${item.folder}/${encodeURIComponent(item.name)}.jpg`;
         lightboxMedia.appendChild(img);
       }
       lightboxCaption.textContent = label;
@@ -888,16 +895,27 @@
     }
 
     function closeLightbox() {
+      const modalVid = lightboxMedia.querySelector("video");
+      if (modalVid) {
+        modalVid.pause();
+        modalVid.removeAttribute("src");
+        modalVid.load();
+      }
       lightbox.classList.remove("is-open");
       lightboxMedia.innerHTML = "";
+      document.querySelectorAll("video[data-modal-paused=\"1\"]").forEach((v) => {
+        delete v.dataset.modalPaused;
+        io.observe(v);
+      });
     }
 
     document.getElementById("closeLightbox").addEventListener("click", closeLightbox);
     lightbox.addEventListener("click", (e) => { if (e.target === lightbox) closeLightbox(); });
 
     const io = new IntersectionObserver((entries) => {
+      if (lightbox.classList.contains("is-open")) return;
       entries.forEach(({ isIntersecting, target }) => {
-        if (isIntersecting) target.play().catch(() => {});
+        if (isIntersecting && !target.dataset.modalPaused) target.play().catch(() => {});
         else target.pause();
       });
     }, { threshold: 0.25 });
@@ -944,7 +962,15 @@
         const cap = document.createElement("figcaption");
         cap.textContent = label;
         fig.appendChild(cap);
-        fig.addEventListener("click", () => openLightbox(item, label, resolvedSrc));
+        fig.addEventListener("click", (e) => {
+          e.preventDefault();
+          const inlineVid = fig.querySelector("video");
+          if (inlineVid) {
+            inlineVid.pause();
+            inlineVid.dataset.modalPaused = "1";
+          }
+          openLightbox(item, label, resolvedSrc);
+        });
         gallery.appendChild(fig);
       });
 
